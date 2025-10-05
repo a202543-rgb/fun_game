@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>궁극의 버튼 타이쿤</title>
+    <style>
+        /* CSS 스타일 */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f4f7f6;
+            color: #333;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+
+        #game-container {
+            display: flex;
+            gap: 40px;
+            padding: 30px;
+            background: #fff;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        #clicker-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+            border-right: 1px solid #eee;
+        }
+
+        #upgrades-area {
+            width: 300px;
+            padding: 20px;
+        }
+
+        #main-button {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background-color: #e74c3c;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            border: 10px solid #c0392b;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        #main-button:active {
+            transform: scale(0.95);
+            background-color: #c0392b;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat {
+            font-size: 18px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        .upgrade-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background-color: #ecf0f1;
+            border-radius: 8px;
+        }
+
+        .upgrade-item button {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+
+        .upgrade-item button:hover:not(:disabled) {
+            background-color: #27ad60;
+        }
+
+        .upgrade-item button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+
+        .upgrade-info {
+            line-height: 1.4;
+        }
+
+        .cost {
+            color: #e67e22;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🚀 궁극의 버튼 타이쿤 👑</h1>
+    
+    <div id="game-container">
+        
+        <div id="clicker-area">
+            <div class="stat">💰 현재 자본금: <span id="money">0</span></div>
+            <div class="stat">⚙️ 초당 자동 생산량: <span id="aps">0</span></div>
+            <button id="main-button">클릭!</button>
+        </div>
+
+        <div id="upgrades-area">
+            <h2>공장 업그레이드</h2>
+            
+            <div class="upgrade-item" id="autoclick-upgrade">
+                <div class="upgrade-info">
+                    <strong>자동 클릭 머신</strong><br>
+                    <small>1대당 초당 1 생산</small><br>
+                    <small>보유: <span id="autoclick-count">0</span>대</small>
+                </div>
+                <button onclick="buyUpgrade('autoclick')" id="buy-autoclick">
+                    구매 (<span class="cost" id="autoclick-cost">10</span>)
+                </button>
+            </div>
+
+            <div class="upgrade-item" id="factory-upgrade">
+                <div class="upgrade-info">
+                    <strong>생산 라인 확장</strong><br>
+                    <small>자동 클릭 머신의 생산량을 2배 증가</small><br>
+                    <small>보유: <span id="factory-count">0</span>개</small>
+                </div>
+                <button onclick="buyUpgrade('factory')" id="buy-factory">
+                    구매 (<span class="cost" id="factory-cost">100</span>)
+                </button>
+            </div>
+
+            <div class="upgrade-item" id="research-upgrade">
+                <div class="upgrade-info">
+                    <strong>궁극의 버튼 연구</strong><br>
+                    <small>기본 클릭당 생산량 영구 5 증가</small>
+                </div>
+                <button onclick="buyUpgrade('research')" id="buy-research">
+                    구매 (<span class="cost" id="research-cost">500</span>)
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // JavaScript 게임 로직
+        let money = 0;
+        let clickValue = 1; // 기본 클릭당 얻는 자본금
+        let upgrades = {
+            autoclick: { count: 0, baseCost: 10, cost: 10, production: 1 },
+            factory: { count: 0, baseCost: 100, cost: 100, productionMultiplier: 2 },
+            research: { count: 0, baseCost: 500, cost: 500, clickBonus: 5 }
+        };
+
+        const elements = {
+            money: document.getElementById('money'),
+            aps: document.getElementById('aps'),
+            mainButton: document.getElementById('main-button'),
+            autoclickCount: document.getElementById('autoclick-count'),
+            autoclickCost: document.getElementById('autoclick-cost'),
+            buyAutoclick: document.getElementById('buy-autoclick'),
+            factoryCount: document.getElementById('factory-count'),
+            factoryCost: document.getElementById('factory-cost'),
+            buyFactory: document.getElementById('buy-factory'),
+            researchCost: document.getElementById('research-cost'),
+            buyResearch: document.getElementById('buy-research')
+        };
+
+        // --- 핵심 함수 ---
+
+        // 1. 버튼 클릭 (클리커 기능)
+        elements.mainButton.addEventListener('click', () => {
+            money += clickValue;
+            updateUI();
+        });
+
+        // 2. 업그레이드 구매 (타이쿤 기능)
+        function buyUpgrade(type) {
+            const upgrade = upgrades[type];
+
+            if (money >= upgrade.cost) {
+                money -= upgrade.cost;
+                upgrade.count++;
+
+                if (type === 'autoclick') {
+                    // 자동 클릭 머신은 비용이 지수적으로 증가
+                    upgrade.cost = Math.floor(upgrade.baseCost * Math.pow(1.15, upgrade.count));
+                    
+                } else if (type === 'factory') {
+                    // 생산 라인 확장은 비용이 더 급격하게 증가
+                    upgrade.cost = Math.floor(upgrade.baseCost * Math.pow(2.5, upgrade.count));
+
+                } else if (type === 'research') {
+                    // 궁극의 버튼 연구는 클릭당 생산량을 영구히 증가시키고, 비용은 매우 급격하게 증가
+                    clickValue += upgrade.clickBonus;
+                    upgrade.cost = Math.floor(upgrade.baseCost * Math.pow(5, upgrade.count));
+                }
+
+                updateUI();
+            }
+        }
+
+        // 3. 자동 생산 계산
+        function calculateAPS() {
+            // 기본 자동 클릭 생산량
+            let baseProduction = upgrades.autoclick.count * upgrades.autoclick.production;
+            
+            // 생산 라인 확장 배율 계산: 2, 4, 8, 16...
+            const multiplier = Math.pow(upgrades.factory.productionMultiplier, upgrades.factory.count);
+            
+            const totalAPS = baseProduction * multiplier;
+            return totalAPS;
+        }
+
+        // 4. 게임 루프 (초당 업데이트)
+        setInterval(() => {
+            const aps = calculateAPS();
+            money += aps; // 초당 생산량만큼 자본금 추가
+            updateUI();
+        }, 1000); // 1000ms = 1초마다 실행
+
+        // 5. UI 업데이트
+        function updateUI() {
+            const aps = calculateAPS();
+            
+            // 통계 업데이트
+            elements.money.textContent = Math.floor(money).toLocaleString();
+            elements.aps.textContent = aps.toLocaleString();
+            
+            // 자동 클릭 머신 UI 업데이트
+            elements.autoclickCount.textContent = upgrades.autoclick.count;
+            elements.autoclickCost.textContent = upgrades.autoclick.cost.toLocaleString();
+            elements.buyAutoclick.disabled = money < upgrades.autoclick.cost;
+
+            // 생산 라인 확장 UI 업데이트
+            elements.factoryCount.textContent = upgrades.factory.count;
+            elements.factoryCost.textContent = upgrades.factory.cost.toLocaleString();
+            elements.buyFactory.disabled = money < upgrades.factory.cost;
+
+            // 궁극의 버튼 연구 UI 업데이트
+            elements.researchCost.textContent = upgrades.research.cost.toLocaleString();
+            elements.buyResearch.disabled = money < upgrades.research.cost;
+            elements.buyResearch.textContent = `연구 (${upgrades.research.cost.toLocaleString()})`
+            
+            // 클릭 버튼 텍스트 업데이트 (클릭 효율 표시)
+            elements.mainButton.textContent = `클릭! (+${clickValue})`;
+        }
+
+        // 초기 화면 표시
+        updateUI(); 
+    </script>
+</body>
+</html>
